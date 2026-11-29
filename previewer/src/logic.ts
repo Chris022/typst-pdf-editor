@@ -1,9 +1,16 @@
 import { createStore } from 'zustand/vanilla'
 import { immer } from 'zustand/middleware/immer'
 import pdfURL from "./../../examples/simple.pdf?url"
-import { PDFDocumentProxy } from "pdfjs-dist";
+import { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
+import { subscribeWithSelector } from 'zustand/middleware';
 
 type Layer = 'NONE' | 'PDF' | 'TYPST';
+
+interface Page {
+    width?: number,
+    height?: number,
+    pdfData?: PDFPageProxy
+}
 
 interface Viewport {
     width?: number,
@@ -70,43 +77,44 @@ export type State = AppState & Actions;
 
 
 export const store = createStore<State>()(
-    immer((set) => ({
-    // State
-    ...initialState,
-    // Actions
-    tsRender: (data) => set((state) => {
-        state.rendering.last_rendered = "PDF";
-        state.rendering.typst_rendering_data.data = data;
-    }),
-    //Updating the PDF object causes an error if you don't do it that way!
-    pdfLoaded: (pdf) => set((state) => ({
-            ...state,
-            rendering: {
-                ...state.rendering,
-                last_rendered: "NONE",
-                pdf_rendering_data: {
-                    ...state.rendering.pdf_rendering_data,
-                    require_reload: false,
-                    pdf: pdf
+    subscribeWithSelector(
+        immer((set) => ({
+            // State
+            ...initialState,
+            // Actions
+            tsRender: (data) => set((state) => {
+                state.rendering.last_rendered = "PDF";
+                state.rendering.typst_rendering_data.data = data;
+            }),
+            //Updating the PDF object causes an error if you don't do it that way!
+            pdfLoaded: (pdf) => set((state) => ({
+                ...state,
+                rendering: {
+                    ...state.rendering,
+                    last_rendered: "NONE",
+                    pdf_rendering_data: {
+                        ...state.rendering.pdf_rendering_data,
+                        require_reload: false,
+                        pdf: pdf
+                    }
                 }
-            }
-    })),
-    changeViewport: (viewport) => set((state) => {
-        state.rendering.last_rendered = "NONE";
-        state.viewport = {...state.viewport, ... viewport};
-    }),
-    pdfRendered: () => set((state) => {
-        state.rendering.last_rendered = "PDF";
-        state.rendering.pdf_rendering_data.is_rendering = false;
-    }),
-    tsRendered: () => set((state) => {
-        state.rendering.last_rendered = "TYPST";
-        state.rendering.typst_rendering_data.is_rendering = false;
-    }),
-    pdfStartRendering: () => set((state) => {
-        state.rendering.pdf_rendering_data.is_rendering = true;
-    }),
-    tsStartRendering: () => set((state) => {
-        state.rendering.typst_rendering_data.is_rendering = true;
-    })
-})))
+            })),
+            changeViewport: (viewport) => set((state) => {
+                state.rendering.last_rendered = "NONE";
+                state.viewport = { ...state.viewport, ...viewport };
+            }),
+            pdfRendered: () => set((state) => {
+                state.rendering.last_rendered = "PDF";
+                state.rendering.pdf_rendering_data.is_rendering = false;
+            }),
+            tsRendered: () => set((state) => {
+                state.rendering.last_rendered = "TYPST";
+                state.rendering.typst_rendering_data.is_rendering = false;
+            }),
+            pdfStartRendering: () => set((state) => {
+                state.rendering.pdf_rendering_data.is_rendering = true;
+            }),
+            tsStartRendering: () => set((state) => {
+                state.rendering.typst_rendering_data.is_rendering = true;
+            })
+        }))))

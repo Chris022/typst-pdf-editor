@@ -1,12 +1,41 @@
 import { initWebSocket } from "./communication.js";
 import { store } from "./logic.js";
-import { initPDFRenderer,initTSRenderer } from "./rendering.js";
+import { initTSRenderer, load_pdf, render_pdf } from "./rendering.js";
 import './style.css';
 
 initWebSocket();
+load_pdf();
 initTSRenderer();
-initPDFRenderer();
 
+//components
+const container = document.getElementById("canvas-container") as HTMLDivElement;
+const canvas = document.getElementById('pdf-canvas') as HTMLCanvasElement;
+
+const unsubscribe_render_pdf = store.subscribe(
+    (state)=>state.rendering.last_rendered,
+    (state) => render_pdf()
+)
+
+const unsubscribe_load_pdf = store.subscribe(
+    (state)=>state.rendering.pdf_rendering_data.require_reload,
+    (state) => load_pdf()
+)
+
+const unsubscribe_change_canvas_width = store.subscribe(
+    (state) => state.viewport.width,
+    (width) => {
+        canvas.width =width;
+        container.style.width = width + "";
+    }
+)
+
+const unsubscribe_change_canvas_height = store.subscribe(
+    (state) => state.viewport.height,
+    (height) => {
+        canvas.height =height;
+        container.style.height = height + "";
+    }
+)
 
 const unsubscribe_log = store.subscribe((state) => {
   console.log("New State:", state);
