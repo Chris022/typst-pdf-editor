@@ -35,8 +35,10 @@
     "@myriaddreamin/typst-ts-web-compiler": "=0.8.0-rc3",
     "@myriaddreamin/typst.ts": "=0.8.0-rc3",
     "alpinejs": "^3.17.5",
+    "immer": "^11.2.13",
     "pdfjs-dist": "^6.5.438",
-    "ws": "^8.22.0"
+    "ws": "^8.22.0",
+    "zustand": "^5.1.0"
   },
   "activationEvents": [
     "onStartupFinished"

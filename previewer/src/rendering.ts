@@ -1,5 +1,4 @@
-import { AppState } from "./logic";
-import { Store } from "./store";
+import { State, store } from "./logic";
 import { RenderSession, createTypstRenderer, TypstRenderer } from "@myriaddreamin/typst.ts";
 import wasmBytes from '@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm?url';
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
@@ -29,7 +28,7 @@ function initSession(releaseSession, renderer: TypstRenderer) {
 }
 
 
-export async function initTSRenderer(store: Store) {
+export async function initTSRenderer() {
 
     //Create renderer and connect with wasm definition
     const renderer = createTypstRenderer();
@@ -46,11 +45,11 @@ export async function initTSRenderer(store: Store) {
     const ctx = canvas.getContext('2d')!;
 
     //The rendering functions
-    async function render(state: AppState) {
+    async function render(state: State) {
         if (state.rendering.last_rendered != "PDF") return;
         if (state.rendering.typst_rendering_data.is_rendering == true) return;
         if (state.rendering.typst_rendering_data.data == null) return;
-        store.dispatch({type:"TS_SET_RENDERING",rendering: true})
+        state.tsStartRendering();
 
         //Set renderer data
         await renderer.manipulateData({ renderSession: session, action: `merge`, data: state.rendering.typst_rendering_data.data });
@@ -96,13 +95,13 @@ export async function initTSRenderer(store: Store) {
         ctx.drawImage(buffer_1,0,-state.viewport.scroll/100 * state.viewport.height);
         ctx.drawImage(buffer_2,0,PAGE_SPACING + Math.floor(state.viewport.height-(state.viewport.scroll/100 * state.viewport.height)));
 
-        store.dispatch({type:"TS_RENDERED"})
+        state.tsRendered();
     }
 
     store.subscribe(render);
 }
 
-export async function initPDFRenderer(store: Store) {
+export async function initPDFRenderer() {
     GlobalWorkerOptions.workerSrc = pdfWorker;
 
     //Get canvas and Context
@@ -110,22 +109,21 @@ export async function initPDFRenderer(store: Store) {
     const canvas = document.getElementById('pdf-canvas') as HTMLCanvasElement;
     const ctx = canvas.getContext('2d')!;
 
-    async function reload_pdf(state: AppState){
+    async function reload_pdf(state: State){
         if(state.rendering.pdf_rendering_data.require_reload == false) return;
         var pdf = await getDocument(
             {
                 wasmUrl: './typst-webview-assets/wasm/',
                 url:  state.rendering.pdf_rendering_data.file})
             .promise;
-        
-        store.dispatch({ type: 'PDF_LOADED', pdf: pdf })
+        state.pdfLoaded(pdf);
     }
 
-    async function render_pdf(state: AppState){
+    async function render_pdf(state: State){
         if(state.rendering.last_rendered != "NONE") return;
         if (state.rendering.pdf_rendering_data.is_rendering == true) return;
         if(state.rendering.pdf_rendering_data.pdf == null) return;
-        store.dispatch({type:"PDF_SET_RENDERING",rendering: true})
+        state.pdfStartRendering();
 
         let first_page = await state.rendering.pdf_rendering_data.pdf.getPage(state.viewport.page+1);
         let second_page = await state.rendering.pdf_rendering_data.pdf.getPage(state.viewport.page+2);
@@ -137,9 +135,9 @@ export async function initPDFRenderer(store: Store) {
 
         //Only do if size needs updating to avoid infinite loop
         if(state.viewport.width != first_viewport.width || state.viewport.height != first_viewport.height){
-            store.dispatch({type:"VIEWPORT_CHANGE",viewport:{
+            state.changeViewport({
                 width:first_viewport.width,height:first_viewport.height
-            }})
+            })
         }
 
         //Create two buffers for redering our pdf
@@ -171,7 +169,7 @@ export async function initPDFRenderer(store: Store) {
         
         ctx.drawImage(buffer_2,0,PAGE_SPACING + Math.floor(state.viewport.height-(state.viewport.scroll/100 * state.viewport.height)));
 
-        store.dispatch({type:"PDF_RENDERED"});
+        state.pdfRendered();
     }
 
     store.subscribe(reload_pdf)

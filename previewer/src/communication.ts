@@ -1,11 +1,11 @@
 import { debug_data } from "./debug-data.js";
-import { Store } from "./store.js"
+import { store } from "./logic.js";
 import { deconstruct_message } from "./util.js";
 
-export function initWebSocket(store: Store) {
+export function initWebSocket() {
     if(store.getState().spoof_websocket == true){
         setTimeout(()=>{
-                store.dispatch({ type: 'TS_RENDER', payload: Uint8Array.fromBase64(debug_data) })
+            store.getState().tsRender(Uint8Array.fromBase64(debug_data));
         },1000);
 
         return;
@@ -25,8 +25,8 @@ export function initWebSocket(store: Store) {
         let [type,payload] = deconstruct_message(event.data)
 
         switch(type){
-            case "new": store.dispatch({ type: 'TS_RENDER', payload: payload }); break;
-            case "diff-v1": store.dispatch({ type: 'TS_RENDER', payload: payload }); break;
+            case "new": store.getState().tsRender(payload ); break;
+            case "diff-v1": store.getState().tsRender(payload ); break;
         }
     };
 }

@@ -1,54 +1,30 @@
 import { initWebSocket } from "./communication.js";
-import { AppState } from "./logic.js";
-import { initPDFRenderer, initTSRenderer } from "./rendering.js";
-import { Store } from "./store.js"
-import pdfURL from "./../../examples/simple.pdf?url"
+import { store } from "./logic.js";
+import { initPDFRenderer,initTSRenderer } from "./rendering.js";
 import './style.css';
 
-const initialState: AppState = {
-    spoof_websocket: true,
-    viewport: {
-        width: 595,
-        height: 842,
-        scale: 1,
-        scroll: 0,
-        page:0
-    },
-    rendering: {
-        last_rendered: "NONE",
-        typst_rendering_data: {
-            data: null,
-            is_rendering: false
-        },
-        pdf_rendering_data: {
-            file: pdfURL,
-            require_reload: true,
-            pdf: null,
-            is_rendering: false
-        }
-    }
+initWebSocket();
+initTSRenderer();
+initPDFRenderer();
 
-};
 
-const store = new Store(initialState);
-
-initWebSocket(store);
-initTSRenderer(store);
-initPDFRenderer(store);
+const unsubscribe_log = store.subscribe((state) => {
+  console.log("New State:", state);
+});
 
 window.addEventListener("wheel", (event) => {
     let scale =  store.getState().viewport.scale;
     if(event.ctrlKey == true){
         if(event.deltaY < 0){
-            store.dispatch({type:"VIEWPORT_CHANGE",viewport:{
+            store.getState().changeViewport({
                 scale: scale + 0.4
-            }});
+            });
         }
         if(event.deltaY > 0){
             if(scale - 0.4 > 0){
-                store.dispatch({type:"VIEWPORT_CHANGE",viewport:{
-                    scale: scale - 0.4
-                }});
+                store.getState().changeViewport({
+                scale: scale - 0.4
+            });
             }
         }
         return;
@@ -63,15 +39,15 @@ window.addEventListener("wheel", (event) => {
 
         if(scroll - delta_scroll < 0){
             if(page - 1 >= 0){
-                store.dispatch({type:"VIEWPORT_CHANGE",viewport:{
+                store.getState().changeViewport({
                     scroll: 100,
                     page: page - 1
-                }});
+                });
             }
         }else{
-            store.dispatch({type:"VIEWPORT_CHANGE",viewport:{
+            store.getState().changeViewport({
                 scroll: scroll - delta_scroll
-            }});
+            });
         }
         
     }
@@ -79,18 +55,14 @@ window.addEventListener("wheel", (event) => {
         let scroll = store.getState().viewport.scroll;
         //in case the scroll would now go over 100 change page instead 
         if(scroll + delta_scroll > 100){
-            store.dispatch({type:"VIEWPORT_CHANGE",viewport:{
+            store.getState().changeViewport({
                 scroll: 0,
                 page: page + 1
-            }});
+            });
         }else{
-            store.dispatch({type:"VIEWPORT_CHANGE",viewport:{
+            store.getState().changeViewport({
                 scroll: scroll + delta_scroll
-            }});
+            });
         }
     }
-})
-
-store.subscribe((state)=>{
-    console.log("New state:" , state)
 })
