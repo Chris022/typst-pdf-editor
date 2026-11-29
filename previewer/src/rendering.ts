@@ -69,7 +69,7 @@ export async function initTSRenderer() {
             canvas: buffer_ctx_1 as unknown as CanvasRenderingContext2D,
             pageOffset: state.viewport.page,
             pixelPerPt: state.viewport.scale,
-            backgroundColor: "#7bee648e"
+            backgroundColor: "#7bee6438"
         }).catch((error: Error) => {
             //Check if caused by missing page - in this case ignore
             if (error.message.match("MissingPage").length != 0) {
@@ -80,7 +80,7 @@ export async function initTSRenderer() {
             canvas: buffer_ctx_2 as unknown as CanvasRenderingContext2D,
             pageOffset: state.viewport.page + 1,
             pixelPerPt: state.viewport.scale,
-            backgroundColor: "#7bee648e"
+            backgroundColor: "#7bee641f"
         }).catch((error: Error) => {
             //Check if caused by missing page - in this case ignore
             if (error.message.match("MissingPage").length != 0) {
@@ -88,12 +88,7 @@ export async function initTSRenderer() {
             }
         })
 
-        //update canvas size - Call this as close before drawing as possible
-        // Because it triggers emptying of canvas this might cause flickering
-        canvas.width = state.viewport.width;
-        canvas.height = state.viewport.height;
-        container.style.width = state.viewport.width + "";
-        container.style.height = state.viewport.height + "";
+        ctx.clearRect(0,0,state.viewport.width,state.viewport.height);
 
         ctx.drawImage(buffer_1, 0, -state.viewport.scroll / 100 * state.viewport.height);
         ctx.drawImage(buffer_2, 0, PAGE_SPACING + Math.floor(state.viewport.height - (state.viewport.scroll / 100 * state.viewport.height)));
