@@ -6,10 +6,11 @@ import { subscribeWithSelector } from 'zustand/middleware';
 
 type Layer = 'NONE' | 'PDF' | 'TYPST';
 
-interface Page {
+export interface Page {
     width?: number,
     height?: number,
-    pdfData?: PDFPageProxy
+    pdfData?: PDFPageProxy,
+    typstData?: null //Include for later!
 }
 
 interface Viewport {
@@ -23,6 +24,7 @@ interface Viewport {
 interface AppState {
     spoof_websocket: boolean,
     viewport: Viewport,
+    pages: Array<Page>,
     rendering: {
         last_rendered: Layer
         pdf_rendering_data: {
@@ -45,7 +47,8 @@ interface Actions {
     pdfRendered: () => void,
     tsRendered: () => void
     pdfStartRendering: () => void
-    tsStartRendering: () => void
+    tsStartRendering: () => void,
+    setPages: (pages: Array<Page>) => void
 }
 
 const initialState: AppState = {
@@ -57,6 +60,7 @@ const initialState: AppState = {
         scroll: 0,
         page: 0
     },
+    pages: [,],
     rendering: {
         last_rendered: "NONE",
         typst_rendering_data: {
@@ -116,5 +120,8 @@ export const store = createStore<State>()(
             }),
             tsStartRendering: () => set((state) => {
                 state.rendering.typst_rendering_data.is_rendering = true;
+            }),
+            setPages: (pages) => set((state)=> {
+                state.pages = pages;
             })
         }))))

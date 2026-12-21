@@ -1,10 +1,11 @@
 import { initWebSocket } from "./communication.js";
 import { store } from "./logic.js";
-import { initTSRenderer, load_pdf, render_pdf } from "./rendering.js";
+import { initTSRenderer, load_pages, load_pdf, render_pdf } from "./rendering.js";
 import './style.css';
 
 initWebSocket();
 load_pdf();
+load_pages();
 initTSRenderer();
 
 //components
@@ -44,7 +45,7 @@ const unsubscribe_change_canvas_height = store.subscribe(
 )
 
 const unsubscribe_log = store.subscribe((state) => {
-  //console.log("New State:", state);
+  console.log("New State:", state);
 });
 
 window.addEventListener("wheel", (event) => {

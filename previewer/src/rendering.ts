@@ -1,4 +1,4 @@
-import { State, store } from "./logic";
+import { Page, State, store } from "./logic";
 import { RenderSession, createTypstRenderer, TypstRenderer } from "@myriaddreamin/typst.ts";
 import wasmBytes from '@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm?url';
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
@@ -43,7 +43,6 @@ export async function initTSRenderer() {
     let session = await session_store;
 
     //Get canvas and Context
-    const container = document.getElementById("canvas-container") as HTMLDivElement;
     const canvas = document.getElementById('typst-canvas') as HTMLCanvasElement;
     const ctx = canvas.getContext('2d')!;
 
@@ -110,6 +109,28 @@ export async function load_pdf() {
     store.getState().pdfLoaded(pdf);
 }
 
+export async function load_pages() {
+    let pdf = store.getState().rendering.pdf_rendering_data.pdf;
+    if(pdf == null) return;
+    let page_pdf_1 = await pdf.getPage(store.getState().viewport.page);
+    let page_pdf_2 = await pdf.getPage(store.getState().viewport.page+1);
+
+    let page_1 = {
+        width: page_pdf_1.getViewport({ scale: store.getState().viewport.scale }).width,
+        height: page_pdf_1.getViewport({ scale: store.getState().viewport.scale }).height,
+        pdfData: page_pdf_1,
+        typstData: null
+    } as Page;
+
+    let page_2 = {
+        width: page_pdf_2.getViewport({ scale: store.getState().viewport.scale }).width,
+        height: page_pdf_2.getViewport({ scale: store.getState().viewport.scale }).height,
+        pdfData: page_pdf_2,
+        typstData: null
+    } as Page;
+
+    store.getState().setPages([page_1,page_2])
+}
 
 export async function render_pdf() {
     let state = store.getState();
@@ -118,10 +139,10 @@ export async function render_pdf() {
     state.pdfStartRendering();
 
     //Get canvas and Context
-    const container = document.getElementById("canvas-container") as HTMLDivElement;
     const canvas = document.getElementById('pdf-canvas') as HTMLCanvasElement;
     const ctx = canvas.getContext('2d')!;
 
+    // ToDo - move this into separate Callback - This function should only render!
     let first_page = await state.rendering.pdf_rendering_data.pdf.getPage(state.viewport.page + 1);
     let second_page = await state.rendering.pdf_rendering_data.pdf.getPage(state.viewport.page + 2);
 
